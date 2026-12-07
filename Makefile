@@ -37,27 +37,27 @@ all: directories $(TARGET) $(TEST_RUNNER) $(SHARED_LIB) $(BENCH_MATH) $(BENCH_NE
 directories:
 	@mkdir -p $(BIN_DIR) $(OBJ_DIR)
 
-$(TARGET): $(SRCS) $(C_DIR)/bslt_crypto_glue.c
+$(TARGET): $(SRCS) $(C_DIR)/bslt_crypto_glue.c | directories
 	@echo "--> Compiling Basalt CLI settlement kernel..."
 	$(COBC) -x $(COBCFLAGS) -o $(TARGET) $(SRC_DIR)/kernel/bslt_kernel_main.cbl $(filter-out $(SRC_DIR)/kernel/bslt_kernel_main.cbl,$(SRCS)) $(C_DIR)/bslt_crypto_glue.c
 
-$(TEST_RUNNER): $(TEST_DIR)/test_runner.cbl $(SRCS) $(TEST_SRCS) $(C_DIR)/bslt_crypto_glue.c
+$(TEST_RUNNER): $(TEST_DIR)/test_runner.cbl $(SRCS) $(TEST_SRCS) $(C_DIR)/bslt_crypto_glue.c | directories
 	@echo "--> Compiling Basalt test verification harness..."
 	$(COBC) -x $(COBCFLAGS) -o $(TEST_RUNNER) $(TEST_DIR)/test_runner.cbl $(SRCS) $(TEST_SRCS) $(C_DIR)/bslt_crypto_glue.c
 
-$(SHARED_LIB): $(SRCS) $(C_DIR)/bslt_crypto_glue.c $(C_DIR)/basalt_bridge.c
+$(SHARED_LIB): $(SRCS) $(C_DIR)/bslt_crypto_glue.c $(C_DIR)/basalt_bridge.c | directories
 	@echo "--> Compiling Basalt native C shared library..."
 	$(COBC) -b $(COBCFLAGS) -o $(SHARED_LIB) $(SRCS) $(C_DIR)/bslt_crypto_glue.c $(C_DIR)/basalt_bridge.c
 
-$(BENCH_MATH): $(BENCH_DIR)/bench_math.cbl $(SRC_DIR)/math/bslt_fixed_math.cbl
+$(BENCH_MATH): $(BENCH_DIR)/bench_math.cbl $(SRC_DIR)/math/bslt_fixed_math.cbl | directories
 	@echo "--> Compiling 128-bit decimal math benchmark..."
 	$(COBC) -x $(COBCFLAGS) -o $(BENCH_MATH) $(BENCH_DIR)/bench_math.cbl $(SRC_DIR)/math/bslt_fixed_math.cbl
 
-$(BENCH_NETTING): $(BENCH_DIR)/bench_netting.cbl $(SRC_DIR)/netting/bslt_cycle_canceller.cbl
+$(BENCH_NETTING): $(BENCH_DIR)/bench_netting.cbl $(SRC_DIR)/netting/bslt_cycle_canceller.cbl | directories
 	@echo "--> Compiling multilateral netting benchmark..."
 	$(COBC) -x $(COBCFLAGS) -o $(BENCH_NETTING) $(BENCH_DIR)/bench_netting.cbl $(SRC_DIR)/netting/bslt_cycle_canceller.cbl
 
-$(BENCH_STORAGE): $(BENCH_DIR)/bench_storage.cbl $(SRC_DIR)/storage/bslt_buffer_pool.cbl
+$(BENCH_STORAGE): $(BENCH_DIR)/bench_storage.cbl $(SRC_DIR)/storage/bslt_buffer_pool.cbl | directories
 	@echo "--> Compiling storage buffer pool benchmark..."
 	$(COBC) -x $(COBCFLAGS) -o $(BENCH_STORAGE) $(BENCH_DIR)/bench_storage.cbl $(SRC_DIR)/storage/bslt_buffer_pool.cbl
 
