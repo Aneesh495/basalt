@@ -123,7 +123,7 @@ make test
 # Run microbenchmarks (128-bit math, cycle netting, buffer pool)
 make bench
 
-# Run end-to-end simulated clearing day
+# Show the scripted clearing-day example (no live kernel or verification)
 make demo
 
 # Launch real-time clearinghouse operational console
