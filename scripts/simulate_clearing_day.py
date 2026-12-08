@@ -18,7 +18,9 @@ def run_simulation():
     print("+================================================================+")
     print("|          BASALT CLEARINGHOUSE END-TO-END CLEARING DAY          |")
     print("+================================================================+")
-    print(" [1/6] Initializing Clearinghouse Kernel & Participant Accounts...")
+    print(" Illustrative walkthrough: figures are synthetic and precomputed.")
+    print(" The native clearinghouse is not run or verified by this script.")
+    print(" [1/6] Example participant accounts and opening collateral...")
     time.sleep(0.3)
     participants = [
         ("CHASUS33XXX", "JPMorgan Chase Bank N.A.", 5000000000.0),
@@ -75,7 +77,7 @@ def run_simulation():
     print("       Ledger Balance Invariant Check: CONSERVED ($0.00 net leakage).")
 
     print("\n+================================================================+")
-    print("|       CLEARING DAY SIMULATION SUCCESSFUL: ZERO ERRORS          |")
+    print("|          ILLUSTRATIVE CLEARING DAY WALKTHROUGH COMPLETE          |")
     print("+================================================================+")
 
 if __name__ == "__main__":
