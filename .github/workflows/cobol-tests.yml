@@ -1,0 +1,30 @@
+name: Basalt COBOL tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container: debian:trixie-slim
+    steps:
+      - name: Install Debian GnuCOBOL toolchain
+        run: |
+          apt-get update
+          apt-get install --no-install-recommends -y ca-certificates git make gcc libc6-dev gnucobol3
+          cobc --version
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: make test
+      - name: Verify changed copybooks invalidate the test runner
+        shell: bash
+        run: |
+          touch copy/common.cpy
+          make -n bin/test_runner >"$RUNNER_TEMP/basalt-rebuild.log"
+          grep -F 'Compiling Basalt test verification harness' "$RUNNER_TEMP/basalt-rebuild.log"
+          make test
