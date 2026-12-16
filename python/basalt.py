@@ -46,47 +46,54 @@ class BasaltClearinghouse:
 
         self.lib_path = lib_path
         self._lib = None
-        if os.path.exists(lib_path):
-            try:
-                self._lib = ctypes.CDLL(lib_path)
-                self._setup_bindings()
-            except Exception as e:
-                # Fallback to simulated emulation mode if binary not yet linked
-                pass
+        self._load_error = None
+        try:
+            self._lib = ctypes.CDLL(os.path.abspath(lib_path))
+            self._setup_bindings()
+        except (OSError, AttributeError) as error:
+            self._lib = None
+            self._load_error = error
+
+    def _require_native(self):
+        if self._lib is None:
+            raise BasaltError(f"Native Basalt library unavailable: {self.lib_path}") from self._load_error
+        return self._lib
 
     def _setup_bindings(self):
         if not self._lib:
             return
         self._lib.bslt_init.restype = ctypes.c_int
         self._lib.bslt_shutdown.restype = None
+        self._lib.bslt_account_create.restype = ctypes.c_int
+        self._lib.bslt_netting_run_cycle.restype = ctypes.c_int
 
     def create_account(self, account_id: str, owner_bic: str, currency: str = "USD",
                        account_type: int = 1, credit_limit: float = 0.0) -> bool:
         """Provisions a new clearing participant account."""
-        if self._lib:
-            res = self._lib.bslt_account_create(
-                account_id.encode('utf-8'),
-                owner_bic.encode('utf-8'),
-                currency.encode('utf-8'),
-                ctypes.c_int(account_type),
-                ctypes.c_double(credit_limit)
-            )
-            return res == 0
-        return True
+        native = self._require_native()
+        res = native.bslt_account_create(
+            account_id.encode('utf-8'),
+            owner_bic.encode('utf-8'),
+            currency.encode('utf-8'),
+            ctypes.c_int(account_type),
+            ctypes.c_double(credit_limit),
+        )
+        return res == 0
 
     def run_multilateral_netting(self, num_nodes: int = 10, num_edges: int = 25) -> NettingResult:
         """Executes Johnson's elementary cycle cancellation algorithm."""
-        if self._lib:
-            cycles = ctypes.c_uint16(0)
-            vol = ctypes.c_double(0.0)
-            res = self._lib.bslt_netting_run_cycle(
-                ctypes.c_uint16(num_nodes),
-                ctypes.c_uint32(num_edges),
-                ctypes.byref(cycles),
-                ctypes.byref(vol)
-            )
-            return NettingResult(cycles_found=cycles.value, volume_cancelled=vol.value, gridlock_resolved=True)
-        return NettingResult(cycles_found=4, volume_cancelled=12500000.0, gridlock_resolved=True)
+        native = self._require_native()
+        cycles = ctypes.c_uint16(0)
+        vol = ctypes.c_double(0.0)
+        res = native.bslt_netting_run_cycle(
+            ctypes.c_uint16(num_nodes),
+            ctypes.c_uint32(num_edges),
+            ctypes.byref(cycles),
+            ctypes.byref(vol),
+        )
+        if res != 0:
+            raise BasaltError(f"Native Basalt netting failed with status {res}")
+        return NettingResult(cycles_found=cycles.value, volume_cancelled=vol.value, gridlock_resolved=True)
 
     def calculate_span_margin(self, portfolio_positions: List[dict]) -> float:
         """Calculates portfolio initial margin using SPAN risk arrays."""

@@ -90,6 +90,11 @@ clang -O3 -I c example.c -L bin -lbasalt -lcob -o example
 
 The `python/basalt.py` module exposes an idiomatic Python interface:
 
+Build the native library before provisioning accounts or running netting. These
+operations raise `BasaltError` if the native library cannot load; netting also
+raises on a nonzero native status. The standalone arithmetic margin estimate
+does not invoke the native kernel.
+
 ```python
 from python.basalt import BasaltClearinghouse
 
