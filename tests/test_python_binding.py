@@ -29,6 +29,23 @@ class BasaltBindingTest(unittest.TestCase):
                     wrapper.run_multilateral_netting()
                 self.assertIs(raised.exception.__cause__, cause)
 
+    def test_account_fields_must_fit_the_native_byte_width(self):
+        native = Mock()
+        native.bslt_account_create.return_value = 0
+        with patch("python.basalt.ctypes.CDLL", return_value=native):
+            wrapper = BasaltClearinghouse("/unused/libbasalt.so")
+            for field, value in (("account_id", "X" * 17), ("account_id", "\u00e9" * 9),
+                                 ("owner_bic", "BANKCODEXXXX"), ("currency", "USDX")):
+                with self.subTest(field=field, value=value):
+                    kwargs = {"account_id": "X" * 16, "owner_bic": "BANKCODEXXX", "currency": "USD"}
+                    kwargs[field] = value
+                    with self.assertRaisesRegex(BasaltError, field + ".*bytes"):
+                        wrapper.create_account(**kwargs)
+            native.bslt_account_create.assert_not_called()
+            self.assertTrue(wrapper.create_account("X" * 16, "BANKCODEXXX", "USD"))
+            self.assertEqual(native.bslt_account_create.call_args.args[:3],
+                             (b"X" * 16, b"BANKCODEXXX", b"USD"))
+
     def test_native_netting_error_is_not_a_resolution(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "libbasalt.so"

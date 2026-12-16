@@ -30,6 +30,13 @@ class NettingResult:
     volume_cancelled: float
     gridlock_resolved: bool
 
+def _account_field_bytes(value: str, name: str, width: int) -> bytes:
+    encoded = value.encode("utf-8")
+    if len(encoded) > width:
+        raise BasaltError(f"{name} exceeds the native limit of {width} UTF-8 bytes")
+    return encoded
+
+
 class BasaltClearinghouse:
     """
     Python interface to the Basalt pure-COBOL financial settlement kernel.
@@ -72,9 +79,9 @@ class BasaltClearinghouse:
         """Provisions a new clearing participant account."""
         native = self._require_native()
         res = native.bslt_account_create(
-            account_id.encode('utf-8'),
-            owner_bic.encode('utf-8'),
-            currency.encode('utf-8'),
+            _account_field_bytes(account_id, "account_id", 16),
+            _account_field_bytes(owner_bic, "owner_bic", 11),
+            _account_field_bytes(currency, "currency", 3),
             ctypes.c_int(account_type),
             ctypes.c_double(credit_limit),
         )
