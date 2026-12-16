@@ -15,12 +15,13 @@ jobs:
       - name: Install Debian GnuCOBOL toolchain
         run: |
           apt-get update
-          apt-get install --no-install-recommends -y ca-certificates git make gcc libc6-dev gnucobol3
+          apt-get install --no-install-recommends -y ca-certificates git make gcc libc6-dev gnucobol3 python3
           cobc --version
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: make test
+      - run: python3 -m unittest discover -s tests -p test_python_binding.py
       - name: Verify changed copybooks invalidate the test runner
         shell: bash
         run: |
