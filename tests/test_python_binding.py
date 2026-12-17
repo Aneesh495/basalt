@@ -58,3 +58,18 @@ class BasaltBindingTest(unittest.TestCase):
                     wrapper.run_multilateral_netting()
                 native.bslt_netting_run_cycle.return_value = 0
                 self.assertEqual(wrapper.run_multilateral_netting(), NettingResult(0, 0, True))
+
+    def test_netting_dimensions_must_fit_native_unsigned_fields(self):
+        native = Mock()
+        native.bslt_netting_run_cycle.return_value = 0
+        with patch("python.basalt.ctypes.CDLL", return_value=native):
+            wrapper = BasaltClearinghouse("/unused/libbasalt.so")
+            for field, value in (("num_nodes", -1), ("num_nodes", 2**16),
+                                 ("num_edges", -1), ("num_edges", 2**32)):
+                with self.subTest(field=field, value=value):
+                    with self.assertRaisesRegex(BasaltError, field + ".*range"):
+                        wrapper.run_multilateral_netting(**{field: value})
+            native.bslt_netting_run_cycle.assert_not_called()
+            wrapper.run_multilateral_netting(num_nodes=2**16 - 1, num_edges=2**32 - 1)
+            self.assertEqual([x.value for x in native.bslt_netting_run_cycle.call_args.args[:2]],
+                             [2**16 - 1, 2**32 - 1])
