@@ -90,6 +90,10 @@ class BasaltClearinghouse:
     def run_multilateral_netting(self, num_nodes: int = 10, num_edges: int = 25) -> NettingResult:
         """Executes Johnson's elementary cycle cancellation algorithm."""
         native = self._require_native()
+        for field, value, maximum in (("num_nodes", num_nodes, 2**16 - 1),
+                                      ("num_edges", num_edges, 2**32 - 1)):
+            if not 0 <= value <= maximum:
+                raise BasaltError(f"{field} is outside the native range 0..{maximum}")
         cycles = ctypes.c_uint16(0)
         vol = ctypes.c_double(0.0)
         res = native.bslt_netting_run_cycle(
