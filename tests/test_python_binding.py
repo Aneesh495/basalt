@@ -46,6 +46,19 @@ class BasaltBindingTest(unittest.TestCase):
             self.assertEqual(native.bslt_account_create.call_args.args[:3],
                              (b"X" * 16, b"BANKCODEXXX", b"USD"))
 
+    def test_account_type_is_not_truncated_by_the_native_adapter(self):
+        native = Mock()
+        native.bslt_account_create.return_value = 0
+        with patch("python.basalt.ctypes.CDLL", return_value=native):
+            wrapper = BasaltClearinghouse("/unused/libbasalt.so")
+            for value in (-1, 2**16, 2**32 + 1):
+                with self.subTest(value=value):
+                    with self.assertRaisesRegex(BasaltError, "account_type.*0..65535"):
+                        wrapper.create_account("A", "BANKBIC", account_type=value)
+            native.bslt_account_create.assert_not_called()
+            self.assertTrue(wrapper.create_account("A", "BANKBIC", account_type=7))
+            self.assertEqual(native.bslt_account_create.call_args.args[3].value, 7)
+
     def test_native_netting_error_is_not_a_resolution(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "libbasalt.so"
