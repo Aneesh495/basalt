@@ -78,6 +78,9 @@ class BasaltClearinghouse:
                        account_type: int = 1, credit_limit: float = 0.0) -> bool:
         """Provisions a new clearing participant account."""
         native = self._require_native()
+        # The C adapter forwards the account type to a COBOL unsigned 16-bit field.
+        if not 0 <= account_type <= 2**16 - 1:
+            raise BasaltError("account_type is outside the native range 0..65535")
         res = native.bslt_account_create(
             _account_field_bytes(account_id, "account_id", 16),
             _account_field_bytes(owner_bic, "owner_bic", 11),
