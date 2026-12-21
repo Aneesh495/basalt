@@ -59,6 +59,20 @@ class BasaltBindingTest(unittest.TestCase):
             self.assertTrue(wrapper.create_account("A", "BANKBIC", account_type=7))
             self.assertEqual(native.bslt_account_create.call_args.args[3].value, 7)
 
+    def test_non_integer_values_fail_before_native_calls(self):
+        native = Mock()
+        with patch("python.basalt.ctypes.CDLL", return_value=native):
+            wrapper = BasaltClearinghouse("/unused/libbasalt.so")
+            for value in (1.25, True, "8"):
+                with self.subTest(value=value):
+                    with self.assertRaisesRegex(BasaltError, "account_type must be an integer"):
+                        wrapper.create_account("A", "BANKBIC", account_type=value)
+                    for field in ("num_nodes", "num_edges"):
+                        with self.assertRaisesRegex(BasaltError, field + " must be an integer"):
+                            wrapper.run_multilateral_netting(**{field: value})
+            native.bslt_account_create.assert_not_called()
+            native.bslt_netting_run_cycle.assert_not_called()
+
     def test_native_netting_error_is_not_a_resolution(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "libbasalt.so"

@@ -37,6 +37,13 @@ def _account_field_bytes(value: str, name: str, width: int) -> bytes:
     return encoded
 
 
+def _check_unsigned_int(value: int, name: str, maximum: int) -> None:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise BasaltError(f"{name} must be an integer")
+    if not 0 <= value <= maximum:
+        raise BasaltError(f"{name} is outside the native range 0..{maximum}")
+
+
 class BasaltClearinghouse:
     """
     Python interface to the Basalt pure-COBOL financial settlement kernel.
@@ -79,8 +86,7 @@ class BasaltClearinghouse:
         """Provisions a new clearing participant account."""
         native = self._require_native()
         # The C adapter forwards the account type to a COBOL unsigned 16-bit field.
-        if not 0 <= account_type <= 2**16 - 1:
-            raise BasaltError("account_type is outside the native range 0..65535")
+        _check_unsigned_int(account_type, "account_type", 2**16 - 1)
         res = native.bslt_account_create(
             _account_field_bytes(account_id, "account_id", 16),
             _account_field_bytes(owner_bic, "owner_bic", 11),
@@ -95,8 +101,7 @@ class BasaltClearinghouse:
         native = self._require_native()
         for field, value, maximum in (("num_nodes", num_nodes, 2**16 - 1),
                                       ("num_edges", num_edges, 2**32 - 1)):
-            if not 0 <= value <= maximum:
-                raise BasaltError(f"{field} is outside the native range 0..{maximum}")
+            _check_unsigned_int(value, field, maximum)
         cycles = ctypes.c_uint16(0)
         vol = ctypes.c_double(0.0)
         res = native.bslt_netting_run_cycle(
