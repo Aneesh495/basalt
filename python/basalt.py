@@ -31,6 +31,8 @@ class NettingResult:
     gridlock_resolved: bool
 
 def _account_field_bytes(value: str, name: str, width: int) -> bytes:
+    if "\0" in value:
+        raise BasaltError(f"{name} contains a NUL character")
     encoded = value.encode("utf-8")
     if len(encoded) > width:
         raise BasaltError(f"{name} exceeds the native limit of {width} UTF-8 bytes")

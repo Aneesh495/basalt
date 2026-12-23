@@ -46,6 +46,19 @@ class BasaltBindingTest(unittest.TestCase):
             self.assertEqual(native.bslt_account_create.call_args.args[:3],
                              (b"X" * 16, b"BANKCODEXXX", b"USD"))
 
+    def test_account_fields_reject_nul_before_native_string_truncation(self):
+        native = Mock()
+        with patch("python.basalt.ctypes.CDLL", return_value=native):
+            wrapper = BasaltClearinghouse("/unused/libbasalt.so")
+            for field, value in (("account_id", "A\0B"), ("owner_bic", "BANK\0BIC"),
+                                 ("currency", "U\0D")):
+                with self.subTest(field=field):
+                    kwargs = {"account_id": "A", "owner_bic": "BANKBIC", "currency": "USD"}
+                    kwargs[field] = value
+                    with self.assertRaisesRegex(BasaltError, field + ".*NUL"):
+                        wrapper.create_account(**kwargs)
+            native.bslt_account_create.assert_not_called()
+
     def test_account_type_is_not_truncated_by_the_native_adapter(self):
         native = Mock()
         native.bslt_account_create.return_value = 0
