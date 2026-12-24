@@ -113,3 +113,16 @@ class BasaltBindingTest(unittest.TestCase):
             wrapper.run_multilateral_netting(num_nodes=2**16 - 1, num_edges=2**32 - 1)
             self.assertEqual([x.value for x in native.bslt_netting_run_cycle.call_args.args[:2]],
                              [2**16 - 1, 2**32 - 1])
+
+
+    def test_credit_limit_is_not_silently_discarded_by_adapter(self):
+        native = Mock()
+        native.bslt_account_create.return_value = 0
+        with patch("python.basalt.ctypes.CDLL", return_value=native):
+            wrapper = BasaltClearinghouse("/unused/libbasalt.so")
+            for limit in (100, -1, float("nan"), float("inf"), True, "0"):
+                with self.subTest(limit=limit):
+                    with self.assertRaisesRegex(BasaltError, "credit_limit"):
+                        wrapper.create_account("A", "BANKBIC", credit_limit=limit)
+            native.bslt_account_create.assert_not_called()
+            self.assertTrue(wrapper.create_account("A", "BANKBIC", credit_limit=0.0))
