@@ -89,6 +89,10 @@ class BasaltClearinghouse:
         native = self._require_native()
         # The C adapter forwards the account type to a COBOL unsigned 16-bit field.
         _check_unsigned_int(account_type, "account_type", 2**16 - 1)
+        # The current C bridge deliberately does not forward this argument.
+        # Never report success for unsupported nonzero or invalid credit limits.
+        if type(credit_limit) not in (int, float) or credit_limit != 0:
+            raise BasaltError("credit_limit must be zero: native credit limit provisioning is unsupported")
         res = native.bslt_account_create(
             _account_field_bytes(account_id, "account_id", 16),
             _account_field_bytes(owner_bic, "owner_bic", 11),
